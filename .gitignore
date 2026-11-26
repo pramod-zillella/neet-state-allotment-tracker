@@ -1,0 +1,10 @@
+# Local public-source candidate research: do not publish by default.
+sources/
+output/
+__pycache__/
+test-artifacts/
+.browser-profile/
+document_downloads.json
+portal_checks.json
+discovered_links.json
+extra_indexes*.json

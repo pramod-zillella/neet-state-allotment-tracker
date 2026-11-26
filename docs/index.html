@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Explore NEET-PG state and MCC allotments, round changes, joining evidence, seat matrices and source coverage.">
+  <meta name="theme-color" content="#145e51">
+  <title>NEET-PG · Counselling Explorer</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#results">Skip to results</a>
+<header class="topbar"><div class="brand"><span class="brand-icon" aria-hidden="true">N<span>↗</span></span><div>NEET-PG <span class="brand-light">Counselling Explorer</span><small>STATE + ALL INDIA · 2026–27</small></div></div><div class="header-actions"><button id="guide-btn" class="text-btn">How to read this data</button><a href="https://github.com/pramod-zillella/neet-state-allotment-tracker" target="_blank" rel="noopener">GitHub ↗</a></div></header>
+<main>
+<section class="intro"><div><p class="eyebrow">YOUR COUNSELLING RESEARCH, IN ONE PLACE</p><h1>Follow the allotments.<br><span>Understand the evidence.</span></h1><p class="intro-text">Compare state and MCC results, follow round changes, and explore seat matrices with the source always in reach.</p></div><div class="snapshot"><span class="live-dot"></span><strong>26 Nov 2026 snapshot</strong><p>Published records, not a live admission register.</p><button class="text-btn" id="coverage-shortcut">View coverage & sources →</button></div></section>
+<div class="evidence-note"><span aria-hidden="true">ⓘ</span><p><strong>Allotment ≠ joining.</strong> Overlapping records do not establish simultaneous admissions or future vacancies. Check each record’s date and evidence scope.</p></div>
+<nav class="view-tabs" aria-label="Explorer views">
+  <button data-view="latest" aria-current="page">State records</button>
+  <button data-view="matches">MCC comparisons</button>
+  <button data-view="movements">Round changes</button>
+  <button data-view="status">Joining & exits</button>
+  <button data-view="workbook">Workbook reference <span>9</span></button>
+  <button data-view="coverage">Coverage & sources</button>
+</nav>
+<div id="loading" role="status" class="loading"><span class="spinner"></span>Loading the counselling snapshot…</div>
+<div id="error" role="alert" class="error" hidden></div>
+<section id="dashboard" hidden>
+<div id="subnav" class="subnav" aria-label="View options"></div>
+<div id="stats" class="stats" aria-label="Snapshot statistics"></div>
+<div class="workspace">
+<aside class="filters" aria-label="Filter results"><div class="filter-heading"><h2>Refine results</h2><button id="reset" class="text-btn">Reset</button></div><p class="filter-hint">Choose several options in any filter.</p>
+<label class="search-label" for="search">Search this view</label><div class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="College, course or exact AIR" autocomplete="off"></div>
+<div id="presets" class="presets"><button id="my-branches">My 3 branches</button><button id="all-branches">All branches</button></div>
+<div id="rank-filter"><div class="field-label">NEET All India Rank</div><div class="range"><input id="air-min" type="number" min="1" step="1" placeholder="From" aria-label="Minimum AIR"><span>–</span><input id="air-max" type="number" min="1" step="1" placeholder="To" aria-label="Maximum AIR"></div><label class="check-line"><input id="missing-air" type="checkbox"> Only records without AIR</label><p class="tiny">State-list rank is shown separately.</p></div>
+<div id="filter-list"></div>
+<div class="download-card"><strong>Take the data with you</strong><p>All branches, all reference sheets. Filterable Excel tables included.</p><a class="download-link" href="data/Counselling-Explorer-2026.xlsx" download>Download workbook ↙</a></div></aside>
+<section class="results" id="results" aria-label="Filtered results"><div class="results-heading"><div><p id="result-eyebrow" class="eyebrow">STATE COUNSELLING</p><h2 id="result-title">Latest located records</h2><p id="result-description"></p></div><div class="result-actions"><button id="share">Copy view link</button><button id="export" class="primary">Export CSV ↓</button></div></div>
+<div class="result-meta"><strong id="result-count" role="status" aria-live="polite"></strong><label>Rows <select id="page-size"><option>25</option><option selected>50</option><option>100</option></select></label></div>
+<div id="active-filters" class="active-filters" aria-label="Applied filters"></div>
+<div id="view-notice" class="view-notice" hidden></div>
+<div class="table-wrap" tabindex="0" aria-label="Scrollable results table"><table><thead id="table-head"></thead><tbody id="table-body"></tbody></table></div>
+<div id="empty" class="empty" hidden><strong>No matching records</strong><p>Try removing a filter or searching all branches.</p><button id="empty-clear">Clear all filters</button></div>
+<div class="pagination"><span id="page-info"></span><div><button id="prev" aria-label="Previous page">← Previous</button><button id="next" aria-label="Next page">Next →</button></div></div>
+</section></div>
+</section>
+<footer><p>Built for careful choice filling. Source records remain the authority.</p><p>Names, roll numbers and application IDs are omitted from the published dataset. AIR and public seat facts remain visible.</p></footer>
+</main>
+<dialog id="detail"><div class="dialog-heading"><div><p class="eyebrow" id="detail-eyebrow">RECORD DETAILS</p><h2 id="detail-title"></h2></div><button id="close-detail" aria-label="Close details">✕</button></div><div id="detail-content"></div></dialog>
+<dialog id="guide"><div class="dialog-heading"><div><p class="eyebrow">READ BEFORE COMPARING</p><h2>What the evidence can tell you</h2></div><button id="close-guide" aria-label="Close guide">✕</button></div><div class="guide-content">
+<h3>Use the views for different questions</h3><p><strong>State records</strong> shows the latest located record per candidate and counselling stream, or the full event history. <strong>MCC comparisons</strong> places state evidence alongside MCC Round 2 allotment or inferred retention. <strong>Round changes</strong> compares located R1 and R2 records. <strong>Joining & exits</strong> includes explicit status lists and separately labelled historical status. <strong>Workbook reference</strong> contains all nine sheets from Neet 2027.xlsx.</p>
+<h3>Dates and joining status matter</h3><p>An allotment is an offer, not proof of joining. “Reported” in a Round 1 column of a later list is historical. “Retained in later list” and “inferred retained” do not confirm current admission. A missing R2 record does not prove resignation. No vacancy forecasts are calculated from these overlaps.</p>
+<h3>Understand the match</h3><p>Exact NEET-roll matches are preferred, with AIR checked where independently available. Some AIR values come from the MCC workbook itself and are not independent corroboration. West Bengal links are AIR-only and marked accordingly. No names-only or fuzzy matching is used. Tamil Nadu GRANK is a state-list rank, not AIR.</p>
+<h3>What the default filter means</h3><p>ENT, Radiation Oncology and Radiodiagnosis are selected by default. Select “All branches” to see everything. The course filter keeps the original MD/MS, DNB and diploma names. In comparisons and round changes, a branch match on either side is included.</p>
+<h3>Seat matrices and reservations</h3><p>The workbook's AIQ, DNB and R2-added seat sheets have different scopes and are not summed together. Their exact original publication dates are not established in the supplied workbook. A matrix count is not a current vacancy. Candidate category and allotted seat category are separate. PwBD columns and category labels remain distinct from unreserved seats.</p>
+<h3>Coverage and provenance</h3><p>The 26 November 2026 snapshot includes 36,836 state events from 16 states/UTs and a coverage inventory for 36. Source identifiers were audited for 39 candidate lists and 67 downloaded PDFs were hash-checked. These checks do not certify all-state completeness or present-day joining. The MCC comparison comes from the user-supplied workbook; source sheet and row are shown. Source links, dates, limitations and file hashes appear in Coverage & sources.</p>
+</div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
