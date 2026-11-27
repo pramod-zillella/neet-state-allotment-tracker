@@ -127,6 +127,32 @@ const checks=[];
     await click('[data-sub="sources"]');assert.equal(await count(),catalog.sources.length);
     await click('#table-body [data-detail]');assert.ok((await ev(`document.getElementById('detail-content').textContent`)).includes('Sha256'));await click('#close-detail');
   });
+  await check('Telangana MQ vacancies, exact totals and missing cells',async()=>{
+    await click('[data-view="telangana"]');await wait(`document.getElementById('result-title').textContent==='Phase 2 available vacancies' && !document.getElementById('export').disabled`);
+    assert.ok((await ev(`document.getElementById('result-count').textContent`)).includes('79 explicit vacancies'));
+    await click('#all-branches');assert.equal(await count(),664);
+    assert.ok((await ev(`document.getElementById('result-count').textContent`)).includes('743 explicit vacancies'));
+    await ev(`document.querySelector('.picker[data-key="management_category"]').open=true`);await pause(80);
+    await click('.picker[data-key="management_category"] input[value="MQ1"]');
+    assert.ok((await ev(`document.getElementById('result-count').textContent`)).includes('224 explicit vacancies'));
+    await click('.picker[data-key="management_category"] .clear-picker');
+    await click('[data-sub="cells"]');assert.equal(await count(),2755);
+    await input('#search','VRKW');assert.equal(await count(),87);
+    await ev(`document.querySelector('.picker[data-key="management_category"]').open=true`);await pause(80);await click('.picker[data-key="management_category"] input[value="MQ2"]');
+    assert.equal(await count(),0,'Absent MQ2 column must not be fabricated');
+  });
+  await check('Telangana non-reporters, conversion rules and schedule sources',async()=>{
+    await click('#empty-clear');await click('[data-sub="nonreported"]');assert.equal(await count(),88);
+    await input('#search','11573');assert.equal(await count(),1);await click('#table-body .rank-btn');
+    assert.ok((await ev(`document.getElementById('detail-content').textContent`)).includes('not a Phase 2 allotment'));
+    await click('#close-detail');await input('#search','');
+    await click('[data-sub="rules"]');assert.equal(await count(),18);
+    await input('#search','automatic');assert.ok(await count()>0);await input('#search','');
+    await click('[data-sub="dates"]');assert.equal(await count(),9);
+    assert.ok((await ev(`document.getElementById('table-body').textContent`)).includes('2026-11-28 11:00'));
+    const target=await ev(`document.querySelector('#subnav a[download]').getAttribute('href')`);
+    assert.equal(target,'data/Telangana_2026_MQ_Phase_2_Update.xlsx');
+  });
   await check('Mobile layout and keyboard-operable filter',async()=>{
     await click('[data-view="latest"]');await click('#reset');
     await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});

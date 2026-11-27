@@ -13,12 +13,26 @@ diploma course labels remain available in the course filters.
 
 ## Views
 
+**[Telangana MQ update — documents dated 27 November 2026](https://pramod-zillella.github.io/neet-state-allotment-tracker/#v=telangana)**
+adds 88 first-phase non-reporters and a second-phase vacancy matrix: 743 explicit
+vacancies (MQ1 224, MQ2 277, MQ3 242) across 24 colleges. The original 2,755 cells
+preserve blank versus zero; VRKW's absent MQ2 column is not invented. The new tab
+also includes the third official web-options notice, conversion/eligibility rules,
+MCC/state data-sharing dates and a dedicated Excel download. This later update
+is separate from the original 26-November cross-state comparison snapshot.
+
+The notice closes MQ Phase 2 web options at **11:00 AM IST on 28 November 2026**
+(9:30 PM Pacific on 27 November). No automatic MQ2/MQ3-to-MQ1 conversion is
+announced; MQ3 allotment follows receipt of institutional letters. Read the source
+notice and category eligibility before treating a displayed vacancy as accessible.
+
 | View | What it answers |
 | --- | --- |
 | State records | Latest located record per candidate/route, or all dated events |
 | MCC comparisons | State–MCC evidence, matching confidence, and across-state records |
 | Round changes | What changed between the located R1 and R2 snapshots |
 | Joining & exits | Explicit admitted/nonreported/resignation lists and labelled historical status |
+| Telangana MQ | Phase 2 vacancies, Phase 1 non-reporters, conversion/weeding rules and dates |
 | Workbook reference | All nine sheets of the supplied `Neet 2027.xlsx` |
 | Coverage & sources | What was found for 36 states/UTs, source links, dates, limitations and hashes |
 
@@ -111,6 +125,18 @@ python -m pip install openpyxl requests
 python scripts/build_public.py --workbook "PATH\TO\Neet 2027.xlsx"
 node scripts/check_browser.cjs
 ```
+
+The separately sourced Telangana update can be reproduced after collecting the
+official notices and reviewing `scripts/telangana_mq_rules.json`:
+
+```powershell
+python scripts/build_telangana_mq_update.py --input-dir "PATH\TO\Telangana"
+```
+
+This builder checks downloaded/source PDF hashes, all 88 previous allotment
+identity/seat tuples, and every page's numeric cells against independent PDF
+word geometry. Local CSV/XLSX exports retain source identifiers; public exports
+omit them. All outputs retain direct official source links.
 
 The raw extraction pipeline and source caches are part of the local research
 workspace, not the published data package. The publication builder requires

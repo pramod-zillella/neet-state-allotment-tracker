@@ -14,7 +14,7 @@ const pill = status => `<span class="pill ${NEGATIVE.includes(status) ? 'negativ
 const unpack = p => p.rows.map(row => Object.fromEntries(p.columns.map((key, i) => [key, p.values[i][row[i]]])));
 const debounce = (fn, delay=180) => {let timer; return (...args) => {clearTimeout(timer); timer=setTimeout(()=>fn(...args),delay);};};
 const truth = v => v === true || String(v).toLowerCase() === 'true';
-let catalog, events=[], matches=[], movements=[], workbookCache=new Map(), byCandidate=new Map(), byEvent=new Map();
+let catalog, mqUpdate, events=[], matches=[], movements=[], workbookCache=new Map(), byCandidate=new Map(), byEvent=new Map();
 let base=[], filtered=[], shown=[], config, filterDefs=[], currentSortKeys=[], requestVersion=0, ready=false;
 let state = {view:'latest', sub:'latest', workbook:'0', filters:{specialty:[...THREE]}, q:'', min:'', max:'', missing:false, sort:'air', order:1, page:1, size:50};
 
@@ -22,11 +22,11 @@ function readURL() {
   try {
     const p = new URLSearchParams(location.hash.slice(1));
     if (!p.has('v')) return;
-    const views=['latest','matches','movements','status','workbook','coverage'];
+    const views=['latest','matches','movements','status','workbook','coverage','telangana'];
     if (views.includes(p.get('v'))) state.view=p.get('v');
-    state.sub=p.get('s') || (state.view==='matches' ? 'overlaps' : state.view==='coverage' ? 'coverage' : 'latest');
+    state.sub=p.get('s') || (state.view==='matches' ? 'overlaps' : state.view==='coverage' ? 'coverage' : state.view==='telangana' ? 'vacancies' : 'latest');
     state.workbook=/^[0-8]$/.test(p.get('w')||'') ? p.get('w') : '0';
-    const f=JSON.parse(p.get('f') || '{}');
+    const f=JSON.parse(p.get('f') || JSON.stringify({specialty:THREE}));
     state.filters=Object.fromEntries(Object.entries(f).filter(([k,v])=>k!=='__proto__' && Array.isArray(v) && v.every(x=>typeof x==='string')).map(([k,v])=>[k,v.slice(0,1000)]));
     state.q=(p.get('q')||'').slice(0,250);state.min=p.get('lo')||'';state.max=p.get('hi')||'';state.missing=p.get('na')==='1';
     state.sort=p.get('sort')||'air';state.order=p.get('dir')==='-1'?-1:1;
@@ -54,6 +54,17 @@ const stateCols = [
 ];
 const D=(key,label)=>({key,label});
 const baseFilters=[D('state','State / UT'),D('stream','Counselling route'),D('source_round','Source round'),D('specialty','Branch group'),D('course','Course / qualification'),D('college','College / hospital'),D('event_type','Evidence status'),D('quota','Quota'),D('allotted_category','Allotted seat category'),D('candidate_category','Candidate category'),D('service_status','Service status'),D('pwbd','PwBD as published')];
+function telanganaConfig() {
+  const common={eyebrow:'TELANGANA MQ · DOCUMENTS DATED 27 NOVEMBER 2026',air:false,branch:true};
+  const vacancyFilters=[D('specialty','Branch group'),D('college','College / hospital'),D('course','Course / qualification'),D('management_category','MQ category'),D('seat_locality','Seat locality'),D('cell_status','Source cell status')];
+  if(['rules','dates'].includes(state.sub)) {
+    const dates=state.sub==='dates';
+    return {...common,title:dates?'Dates & joined-data sharing':'MQ conversion & candidate weeding',description:dates?'Counselling deadlines use IST; Pacific equivalents are shown where an exact time is published. Planned data-sharing dates are not proof that an exchange has occurred.':'Source-backed rules for this update. MQ2/MQ3 vacancies are not assumed to convert to MQ1; current eligibility and historical admission evidence are kept distinct.',rows:(dates?mqUpdate.schedule:mqUpdate.rules).map((r,i)=>enrich(r,'mqrule','T-rule-'+i)),branch:false,filters:dates?[D('authority','Authority')]:[D('topic','Topic'),D('status','Evidence status')],cols:dates?[{key:'authority',label:'Authority'},{key:'event',label:'Event'},{key:'date_ist',label:'Date / time · IST'},{key:'date_pacific',label:'Pacific time'},{key:'scope',label:'Scope / revision'},{key:'source_url',label:'Source',render:r=>link(r.source_url)}]:[{key:'topic',label:'Topic'},{key:'rule',label:'Rule',render:r=>cellPair(r.rule,r.status)},{key:'meaning',label:'What it means'},{key:'source_url',label:'Authority source',render:r=>link(r.source_url)}],notice:'The 20-Nov MCC reporting notice supersedes the older combined schedule’s R2 joining deadline. No later Telangana R3/stray eligibility rule is inferred from a Phase 2 notice.'};
+  }
+  if(state.sub==='nonreported')return {...common,title:'Phase 1 not-reported candidates',description:'All 88 candidates listed by KNRUHS as not reported after the first phase. Rank, NEET roll, college, course, MQ category and locality matched the previous Phase 1 allotment. Names and rolls stay in the local workbook.',rows:mqUpdate.not_reported.map((r,i)=>enrich(r,'mqnotreported','T-N-'+i)),air:true,filters:[...vacancyFilters.filter(f=>f.key!=='cell_status'),D('candidate_local_area','Candidate local area'),D('candidate_category','Candidate category')],cols:[stateCols[0],{key:'college',label:'College & course',render:r=>cellPair(r.college,r.course)},{key:'management_category',label:'MQ / seat locality',render:r=>cellPair(r.management_category,r.seat_locality)},{key:'candidate_local_area',label:'Candidate local area'},{key:'event_type',label:'Evidence',render:r=>`${pill(r.event_type)}<span class="cell-sub">Phase 1 · published 27 Nov</span>`},{key:'source_url',label:'Source',render:r=>link(r.source_url)}],notice:'This is not a Phase 2 non-joining list or a complete MCC/state weeding list. The Phase 2 notice excludes first-phase non-reporters/discontinuers from web options.'};
+  const all=state.sub==='cells';
+  return {...common,title:all?'Vacancy matrix · every source cell':'Phase 2 available vacancies',description:all?'Every course/category/locality cell from all four pages. Blank cells are not converted to zero. VRKW has no MQ2 column in the source.':'Positive vacancies by college, course, MQ category and locality. All branches are available; the three selected branches are the default. Counts are the published Phase 2 vacancy snapshot.',rows:mqUpdate.vacancies.filter(r=>all||r.seats>0).map((r,i)=>enrich(r,'mqvacancy','T-V-'+i)),seatField:'seats',filters:vacancyFilters,cols:[{key:'college',label:'College',render:r=>cellPair(r.college,r.college_code)},{key:'course',label:'Course',render:r=>cellPair(r.course,r.course_code)},{key:'management_category',label:'MQ category'},{key:'seat_locality',label:'Seat locality'},{key:'seats',label:'Vacancies',render:r=>r.seats===null?'<span class="dash">Blank in PDF</span>':`<strong>${fmt(r.seats)}</strong>`},{key:'cell_status',label:'Source cell',render:r=>pill(r.cell_status)},{key:'source_url',label:'Source',render:r=>link(r.source_url)}],notice:'Do not add the 88 non-reporters to these vacancies. MQ3 is institutional and allotted after sponsorship letters; no automatic MQ1 conversion is announced. Options may include currently unlisted vacancies because sliding can create seats. This update is separate from the 26-Nov cross-state snapshot.'};
+}
 function enrich(r, type, id) {
   const x={...r,_type:type,_id:id};
   x._branches=[r.specialty,r.mcc_specialty,r.r1_specialty,r.r2_specialty].filter(Boolean);
@@ -80,6 +91,7 @@ async function loadWorkbook(id) {
   workbookCache.set(id,rows);return rows;
 }
 function selectConfig() {
+  if(state.view==='telangana')return telanganaConfig();
   if(state.view==='latest')return {title:state.sub==='history'?'All state events':'Latest located records',eyebrow:'STATE COUNSELLING',description:state.sub==='history'?'Every located event, including earlier allotments and historical status. Multiple rows can describe the same candidate.':'One latest located record per candidate and counselling route. This is not a confirmed list of currently held seats.',rows:state.sub==='history'?events:events.filter(r=>r.latest),cols:stateCols,filters:baseFilters,air:true,branch:true};
   if(state.view==='status')return {title:'Joining & exit evidence',eyebrow:'SOURCE-REPORTED STATUS',description:'Explicit admitted, nonreported and resignation lists, alongside separately labelled historical joining records. These records may have later updates.',rows:events.filter(r=>STATUS.includes(r.event_type)),cols:stateCols,filters:baseFilters,air:true,branch:true,notice:'“Historical joining status” and “Earlier admission; no new allotment” describe an earlier event. They are not fresh confirmation of current joining.'};
   if(state.view==='matches') {
@@ -110,15 +122,18 @@ function renderSubnav() {
   if(state.view==='latest')opts=[['latest','Latest located'],['history','All event history']];
   if(state.view==='matches')opts=[['overlaps','Potential overlaps'],['all','All matched records'],['across','Across states']];
   if(state.view==='coverage')opts=[['coverage','State / UT coverage'],['sources','Source register']];
+  if(state.view==='telangana')opts=[['vacancies','Available vacancies'],['cells','All matrix cells'],['nonreported','Phase 1 not reported'],['rules','Conversion & weeding'],['dates','Dates & data sharing']];
   if(state.view==='workbook') {
     $('subnav').innerHTML=`<label for="workbook-sheet">Reference sheet <select id="workbook-sheet">${catalog.sheets.map(s=>`<option value="${esc(s.id)}" ${s.id===state.workbook?'selected':''}>${esc(s.title)} · ${fmt(s.rows)} rows</option>`).join('')}</select></label>`;
     $('workbook-sheet').addEventListener('change',async e=>{state.workbook=e.target.value;state.filters={specialty:state.filters.specialty||[]};state.q='';state.min='';state.max='';state.missing=false;state.sort='Rank';state.page=1;await renderView();});
   } else $('subnav').innerHTML=opts.map(([key,label])=>`<button data-sub="${key}" class="${state.sub===key?'selected':''}" aria-pressed="${state.sub===key}">${label}</button>`).join('');
+  if(state.view==='telangana')$('subnav').insertAdjacentHTML('beforeend',`<a class="download-link" href="data/${esc(mqUpdate.download)}" download>Download MQ Excel ↓</a>`);
 }
 async function renderView() {
   const version=++requestVersion;
   $('export').disabled=true;
   try {
+    if(state.view==='telangana'&&!mqUpdate){$('result-count').textContent='Loading Telangana MQ update…';mqUpdate=await fetchJSON('data/telangana-mq-update.json');}
     if(state.view==='workbook' && !workbookCache.has(state.workbook)) {
       $('result-count').textContent='Loading reference sheet…';
       $('table-body').innerHTML='';await loadWorkbook(state.workbook);
@@ -134,6 +149,9 @@ async function renderView() {
     $('result-title').textContent=config.title;$('result-description').textContent=config.description;$('result-eyebrow').textContent=config.eyebrow;
     $('view-notice').hidden=!config.notice;$('view-notice').textContent=config.notice||'';
     $('rank-filter').hidden=!config.air;$('presets').hidden=!config.branch;
+    const download=document.querySelector('.download-link');download.href=state.view==='telangana'?'data/'+mqUpdate.download:'data/Counselling-Explorer-2026.xlsx';
+    download.textContent=state.view==='telangana'?'Download MQ update ↙':'Download workbook ↙';
+    document.querySelector('.download-card p').textContent=state.view==='telangana'?'Vacancies, non-reporters, rules, dates and validation in one filterable file.':'All branches, all reference sheets. Filterable Excel tables included.';
     $('search').value=state.q;$('air-min').value=state.min;$('air-max').value=state.max;$('missing-air').checked=state.missing;$('page-size').value=state.size;
     updateResults();$('export').disabled=false;
   } catch(e) {console.error(e);notify('Could not load this view. Reload to try again.');$('result-count').textContent='Load failed';}
@@ -142,6 +160,7 @@ function renderStats() {
   const s=catalog.summary;
   let cards=[['State event records',s.state_event_rows,'Dated events, not seats'],['States with candidate data',s.states_with_events,'36 states / UTs in coverage register'],['State ↔ MCC overlaps',s.potential_overlap_rows,'Joining not established'],['Source PDFs archived',s.downloaded_pdfs,'39 candidate-list identifier audits']];
   if(state.view==='workbook')cards=[['Rows in this sheet',config.sheet.rows,'All branches · before filters'],['Workbook sheets',catalog.sheets.length,'Allotments, matrices and courses'],['Snapshot', '26 Nov','2026 · source dates may differ'],['Source workbook','Neet 2027','Original workbook preserved']];
+  if(state.view==='telangana')cards=[['MQ1 vacancies',mqUpdate.counts.by_category.MQ1,'Local + nationally open · all branches'],['MQ2 / NRI vacancies',mqUpdate.counts.by_category.MQ2,'Separate category eligibility'],['MQ3 institutional vacancies',mqUpdate.counts.by_category.MQ3,'Allotment after institutional letters'],['Phase 1 non-reporters',mqUpdate.counts.not_reported,'Document date: 27 November 2026']];
   $('stats').innerHTML=cards.map(([label,value,sub])=>`<div class="stat"><span class="stat-label">${esc(label)}</span><strong>${typeof value==='number'?fmt(value):esc(value)}</strong><small>${esc(sub)}</small></div>`).join('');
 }
 function valuesFor(r, key) {return key==='specialty'?r._branches:[String(r[key]??'')];}
@@ -206,6 +225,7 @@ function updateResults() {
   shown=filtered.slice((state.page-1)*state.size,state.page*state.size);
   let count=`${fmt(filtered.length)} of ${fmt(base.length)} records`;
   if(config.sheet?.matrix)count+=` · ${fmt(filtered.reduce((n,r)=>n+(r.row_kind==='Seat detail'?(Number(r[config.sheet.total_field])||0):0),0))} seats in this snapshot (source totals excluded)`;
+  if(config.seatField)count+=` · ${fmt(filtered.reduce((n,r)=>n+(Number(r[config.seatField])||0),0))} explicit vacancies`;
   if(state.view==='matches'&&state.sub==='across')count+=` · ${fmt(new Set(filtered.map(r=>r.candidate_key)).size)} candidates`;
   $('result-count').textContent=count;
   $('empty').hidden=filtered.length>0;
@@ -237,7 +257,11 @@ function openDetail(id) {
   $('detail-eyebrow').textContent=r._type==='coverage'?'COVERAGE DETAILS':r._type==='source'?'SOURCE PROVENANCE':r._type==='workbook'?'WORKBOOK RECORD':'DATED CANDIDATE EVIDENCE';
   $('detail-title').textContent=r.air?'NEET AIR '+fmt(r.air):r.state||'Record details';
   let html='';
-  if(['event','match','movement'].includes(r._type)) {
+  if(r._type.startsWith('mq')) {
+    $('detail-title').textContent=r.air?'NEET AIR '+fmt(r.air):r.rule||r.event||r.college||'Telangana MQ record';
+    html='<p class="detail-intro">Telangana MQ update · documents dated 27 November 2026. First-phase non-reporting and second-phase vacancies are different records; do not add their counts.</p>';
+    html+=grid(r,Object.keys(r).filter(k=>!k.startsWith('_')&&k!=='source_url').map(k=>[k,human(k)]))+link(r.source_url);
+  } else if(['event','match','movement'].includes(r._type)) {
     html='<p class="detail-intro">This timeline follows the same source identifier. Each card is dated evidence; an earlier admission may have changed later. It is not a current seat-holding certificate.</p>';
     const timeline=(byCandidate.get(r.candidate_key)||[]).slice().sort((a,b)=>(a.publication_date||'').localeCompare(b.publication_date||'')||Number(a.source_round)-Number(b.source_round));
     html+=`<h3 class="timeline-heading">State history · ${timeline.length} events</h3>`+timeline.map(eventCard).join('');
@@ -263,12 +287,12 @@ function csvValue(v) {
 function exportCSV() {
   let fields=config.sheet?config.sheet.columns:Object.keys(filtered[0]||base[0]||{}).filter(k=>!k.startsWith('_'));
   const text='\ufeff'+[fields,...filtered.map(r=>fields.map(k=>r[k]))].map(row=>row.map(csvValue).join(',')).join('\r\n');
-  const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=config.title.replace(/[^a-z0-9]+/gi,'-')+'-2026-11-26.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify(`Exported ${fmt(filtered.length)} filtered records.`);
+  const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;const exportDate=state.view==='telangana'?mqUpdate.document_date:'2026-11-26';a.download=config.title.replace(/[^a-z0-9]+/gi,'-')+'-'+exportDate+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify(`Exported ${fmt(filtered.length)} filtered records.`);
 }
 function reset(defaults=true) {state.filters=defaults?{specialty:[...THREE]}:{};state.q='';state.min='';state.max='';state.missing=false;state.page=1;state.order=1;renderView();}
 async function changeView(view) {
   const keep={specialty:state.filters.specialty||[]};if(state.filters.state)keep.state=state.filters.state;
-  state={...state,view,sub:view==='matches'?'overlaps':view==='coverage'?'coverage':'latest',filters:keep,q:'',min:'',max:'',missing:false,page:1,sort:view==='workbook'?'Rank':'air',order:1};
+  state={...state,view,sub:view==='matches'?'overlaps':view==='coverage'?'coverage':view==='telangana'?'vacancies':'latest',filters:keep,q:'',min:'',max:'',missing:false,page:1,sort:view==='workbook'?'Rank':'air',order:1};
   await renderView();
 }
 async function fetchJSON(url) {const r=await fetch(url);if(!r.ok)throw new Error(`${r.status}: ${url}`);return r.json();}
