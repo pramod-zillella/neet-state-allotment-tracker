@@ -13,6 +13,7 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const unpack=p=>p.rows.map(row=>Object.fromEntries(p.columns.map((key,i)=>[key,p.values[i][row[i]]])));
 const data=name=>JSON.parse(fs.readFileSync(path.join(root,'data',name+'.json'),'utf8'));
 const events=unpack(data('events')),matches=unpack(data('matches')),movements=unpack(data('movements')),catalog=data('catalog');
+const merits=unpack(data('merit'));
 for(const label of ['MD/MS_ENT','Post_MBBS_DNB_ENT','Post MBBS Diploma (ENT)']) {
   const rows=events.filter(r=>r.course===label);
   assert.ok(rows.length>0,`ENT label regression fixture: ${label}`);
@@ -140,6 +141,28 @@ const checks=[];
     await click('.picker[data-key="round2"] .clear-picker');
     await click('[data-sub="sources"]');assert.equal(await count(),catalog.sources.length);
     await click('#table-body [data-detail]');assert.ok((await ev(`document.getElementById('detail-content').textContent`)).includes('Sha256'));await click('#close-detail');
+  });
+  await check('Merit history ignores branch presets, preserves suffix ranks and sources',async()=>{
+    await click('[data-view="merit"]');await wait(`document.getElementById('result-title').textContent==='Latest observed merit entries' && !document.getElementById('export').disabled`);
+    assert.equal(await count(),catalog.summary.merit_latest_entries);
+    assert.equal(await ev(`document.getElementById('presets').hidden`),true);
+    await click('[data-sub="history"]');assert.equal(await count(),merits.length);
+    await input('#search','898A');assert.ok(await count()>0);
+    assert.ok((await ev(`document.getElementById('table-body').textContent`)).includes('898A'));
+    assert.ok(!(await ev(`document.getElementById('table-body').textContent`)).includes('NaN'));
+    await click('#table-body [data-detail]');
+    assert.ok((await ev(`document.getElementById('detail-content').textContent`)).includes('AIR provenance'));
+    assert.ok(await ev(`document.querySelectorAll('#detail-content a.source-link').length>=2`));
+    await click('#close-detail');await input('#search','');
+    await click('[data-sub="versions"]');assert.equal(await count(),catalog.merit_versions.length);
+    await ev(`document.querySelector('.picker[data-key="version_kind"]').open=true`);await pause(80);
+    await click('.picker[data-key="version_kind"] input[value="Addendum"]');
+    assert.equal(await count(),catalog.merit_versions.filter(r=>r.version_kind==='Addendum').length);
+    await click('#export');
+    const file=path.join(artifacts,`List-versions-addenda-${catalog.summary.as_of}.csv`);
+    for(let i=0;i<100&&!fs.existsSync(file);i++)await pause(100);
+    assert.ok(fs.existsSync(file));assert.ok(fs.readFileSync(file,'utf8').includes('absent_from_replacement'));
+    await click('#reset');
   });
   await check('Telangana MQ vacancies, exact totals and missing cells',async()=>{
     await click('[data-view="telangana"]');await wait(`document.getElementById('result-title').textContent==='Phase 2 available vacancies' && !document.getElementById('export').disabled`);

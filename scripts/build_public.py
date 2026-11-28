@@ -73,11 +73,13 @@ def pack(name, records):
 EVENT_FIELDS = ('cycle state stream source_round event_round publication_date event_type status_raw status_scope '
                 'air state_rank college course quota allotted_category candidate_category pwbd service_status '
                 'source_phase previous_college previous_course previous_status air_basis source_id source_page '
-                'source_url mapping_source specialty event_id').split()
+                'source_url mapping_source air_source specialty event_id').split()
 
 def event(r):
     result = {k: r.get(k, '') for k in EVENT_FIELDS}
-    for k in ['air', 'state_rank', 'source_page']: result[k] = number(result[k])
+    for k in ['air', 'source_page']: result[k] = number(result[k])
+    # Inserted ranks (898A) and source qualification symbols must survive.
+    result['state_rank'] = number(result['state_rank']) if re.fullmatch(r'\d+', str(result['state_rank'])) else result['state_rank']
     result['candidate_key'] = candidate(r)
     if re.search(r'[A-Za-z]:[\\/]', result['mapping_source']):
         result['mapping_source'] = 'Supplied Neet 2027.xlsx' + (' | ' + result['mapping_source'].split(' | ', 1)[1] if ' | ' in result['mapping_source'] else '')
@@ -85,6 +87,16 @@ def event(r):
     notes = r.get('notes', '')
     result['notes'] = notes if ('provisional' in notes.lower() or 'screening' in notes.lower()) and not re.search(r'\d{11}', notes) else ''
     return result
+
+def merit(r):
+    fields=('cycle state stream source_round publication_date version_kind source_id source_page source_url source_title '
+            'air source_air air_raw air_basis air_source state_rank candidate_category service_status community_rank total_marks '
+            'scope change changed_fields previous_source previous_state_rank previous_air_raw latest_observation presence mapping_status record_id '
+            'local_status nri_status eligibility_note identity_source identifier_note').split()
+    x={k:r.get(k,'') for k in fields}
+    x['candidate_key']=candidate(r)
+    x['changed_fields']=x['changed_fields'].replace('roll_number','NEET identity').replace('air_raw','source AIR').replace('_',' ')
+    return x
 
 def safe_text(v):
     s = str(v)
@@ -131,9 +143,13 @@ def main():
     sources = [{k: v for k, v in r.items() if k not in ['local_pdf', 'error']} for r in read_csv('Source_Register.csv')]
     summary = json.loads((OUT / 'summary.json').read_text())
     summary = {k: v for k, v in summary.items() if k not in ['mcc_source', 'workbook', 'issues']}
+    merit_rows=[merit(r) for r in json.loads((OUT/'merit_enriched.json').read_text('utf-8'))]
+    merit_versions=json.loads((OUT/'merit_versions.json').read_text('utf-8'))
     catalog = dict(summary=summary, validation=validation, coverage=coverage, sources=sources, across=across,
+                   merit_versions=merit_versions,
                    workbook=dict(name=args.workbook.name, sha256=original_hash, provenance='User-supplied research workbook; original source dates are not established for all sheets. Matrix sheets are separate snapshots and must not be added together.'), sheets=[])
     pack('events.json', events); pack('matches.json', matches); pack('movements.json', movements)
+    pack('merit.json',merit_rows)
     public_wb = openpyxl.Workbook(write_only=True)
     info = public_wb.create_sheet('Read me')
     for row in [
@@ -141,13 +157,14 @@ def main():
         ['Allotment is not joining', 'Overlaps do not establish current simultaneous admissions or future vacancies.'],
         ['Latest means latest located', 'Missing later records do not imply exit. Historical joining remains historical.'],
         ['Identity', 'Names, rolls and application IDs omitted. Pseudonymous keys link exact-identifier state records. AIR-only links are labelled.'],
-        ['State rank is not AIR', 'Tamil Nadu GRANK has no verified AIR bridge in this snapshot.'],
+        ['State rank is not AIR', 'Tamil Nadu merit/addenda link application IDs to rolls; AIR comes separately from exact-roll official merit or supplied MCC evidence. Source AIR and provenance remain separate.'],
+        ['Merit versions', 'Addenda overlay prior entries; revised full lists reset list membership. Absence is not resignation. Merit entries are not seat holdings.'],
         ['Workbook reference', catalog['workbook']['provenance']],
         ['Source workbook SHA256', original_hash],
     ]: info.append(row)
     by_id = {e['event_id']: e for e in events}
     combined_matches = [dict(by_id[m['event_id']], **m) for m in matches]
-    tabs = [('Latest state records', [e for e in events if e['latest']]), ('All state events', events), ('MCC comparisons', combined_matches), ('R1 to R2 changes', movements), ('State UT coverage', coverage), ('Sources', sources)]
+    tabs = [('Latest state records', [e for e in events if e['latest']]), ('All state events', events), ('MCC comparisons', combined_matches), ('R1 to R2 changes', movements), ('State UT coverage', coverage), ('Sources', sources), ('Latest merit observations',[r for r in merit_rows if r['latest_observation']]),('Merit source history',merit_rows),('Merit versions and addenda',merit_versions)]
     for seq, (title, rows) in enumerate(tabs, 1): excel_sheet(public_wb, title, rows, seq)
     wb = openpyxl.load_workbook(args.workbook, read_only=True, data_only=True)
     forbidden = {'Roll Number', 'Candidate Name', 'Source File', 'SNo'}

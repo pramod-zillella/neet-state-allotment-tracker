@@ -1,7 +1,7 @@
 # NEET-PG Counselling Explorer
 
 A filterable static dashboard for state and MCC allotments, round changes,
-joining evidence and seat matrices. Research snapshot: **27 November 2026**,
+joining evidence and seat matrices. Research snapshot: **28 November 2026**,
 2026–27 counselling cycle.
 
 **[Open the dashboard](https://pramod-zillella.github.io/neet-state-allotment-tracker/)**
@@ -11,27 +11,28 @@ All branches are included. ENT, Radiation Oncology and Radiodiagnosis are select
 by default; use **All branches** to remove that preset. Original MD/MS, DNB and
 diploma course labels remain available in the course filters.
 
-The 27 November refresh expands Round 2 allotment coverage from **8 to 13 states**.
-It adds Odisha, Punjab, West Bengal, Jharkhand and Uttarakhand Round 2 results,
-Andhra Pradesh MQ Round 2, and final AP CQ Round 2 versions. It also adds Odisha's
-209 finally-admitted R1 candidates, Jharkhand state-quota R1 for comparison, and
-integrates Telangana's 88 MQ1 non-reporters into the main comparison views.
+The 28 November refresh adds a **Merit lists & addenda** view with 62,204
+source observations from **47 documents across 13 states/UTs**, including
+**11 addenda and 5 corrigenda**. There are 45,193 latest observations per
+candidate and list/route; these are not allotted seats or unique people.
 
-| Newly imported result | Records and scope |
-| --- | --- |
-| Andhra Pradesh MQ R2 | 572 records, including carried-forward Phase 1 seats |
-| Andhra Pradesh final CQ R2 | 1,620 non-service and 237 in-service records; provisional versions excluded |
-| Odisha R2 | 361 allotments; 97 historical R1 admission records kept separately |
-| Punjab revised R2 | 350 allotments; original R2 version archived and excluded |
-| West Bengal R2 | 982 fresh/upgraded/retained records; AIR-only MCC matching remains labelled |
-| Jharkhand state-quota R2 | 57 allotments, with official merit-list AIR; separate from private AI counselling |
-| Uttarakhand provisional R2 | 956 regular and 10 NRI candidates; 276 regular and 4 NRI actual allotment fields populated |
+All 3,929 Tamil Nadu allotment records now have an exact application-to-NEET-roll
+bridge. AIR is available for 1,869 records: 270 from official merit evidence and
+1,599 from exact-roll matches in the supplied MCC workbook. The other 2,060 AIRs
+remain blank. State-rank suffixes, original AIR notation and separate AIR sources
+are preserved.
 
-Round 2 lists are available for AP, Chhattisgarh, Haryana, Jharkhand, Kerala,
-Maharashtra, Odisha, Punjab, Rajasthan, Tamil Nadu, Telangana CQ, Uttarakhand and
-West Bengal. **This does not mean reporting is complete.** Telangana MQ2 is not
-yet in the allotment collection. Gujarat's official PDF host remains inaccessible;
-other missing results and portal access limits are shown in Coverage & sources.
+New allotment coverage includes Madhya Pradesh R1 (3,972 records), Himachal
+Pradesh final R2 (164), Chandigarh R2 (61; AIR-only comparisons), and Telangana's
+official **revised MQ2** list of 28 November (513). The older local 512-row MQ2
+export is excluded. Of the revised list's entries, 295 carry P1 labels and 218
+carry P2 labels; these are source phases, not confirmations of joining.
+
+The tracker now covers **18 states/UTs**, with R2 allotments in **15**. Gujarat's
+PDF host and several other portals remain inaccessible. Chandigarh's scanned R2
+merit list, its damaged R1 selection list and Manipur's scanned R1 allotment are
+archived but excluded pending verified transcription. See Coverage & sources
+for the exact limits. Reporting completion is separate from allotment coverage.
 
 ## Views
 
@@ -42,7 +43,7 @@ preserve blank versus zero; VRKW's absent MQ2 column is not invented. The new ta
 also includes the third official web-options notice, conversion/eligibility rules,
 MCC/state data-sharing dates and a dedicated Excel download. This later update
 keeps its dedicated vacancy and rules view; the non-reporters also update the
-main 27-November cross-state comparison snapshot.
+main cross-state comparison snapshot.
 
 The notice closes MQ Phase 2 web options at **11:00 AM IST on 28 November 2026**
 (9:30 PM Pacific on 27 November). No automatic MQ2/MQ3-to-MQ1 conversion is
@@ -54,6 +55,7 @@ notice and category eligibility before treating a displayed vacancy as accessibl
 | State records | Latest located record per candidate/route, or all dated events |
 | MCC comparisons | State–MCC evidence, matching confidence, and across-state records |
 | Round changes | What changed between the located R1 and R2 snapshots |
+| Merit lists & addenda | Latest observations, full version history, additions/corrections, source and AIR provenance |
 | Joining & exits | Explicit admitted/nonreported/resignation lists and labelled historical status |
 | Telangana MQ | Phase 2 vacancies, Phase 1 non-reporters, conversion/weeding rules and dates |
 | Workbook reference | All nine sheets of the supplied `Neet 2027.xlsx` |
@@ -87,13 +89,12 @@ the “MCC AIQ Seats” sheet also includes other quota labels.
 
 ## Coverage and interpretation
 
-- 40,628 state events across 16 states/UTs; 23,242 latest candidate/route records.
-- 1,989 latest records in the three default branch groups.
-- 3,250 potential state–MCC overlap records, including 570 where either course
-  belongs to the three default branch groups.
-- 100 exact-roll candidates with seat context across multiple states.
-- 82 downloaded PDFs hash-checked; 49 candidate-list identifier audits passed.
-- Previously used R2 PDF URLs were re-fetched and their hashes were unchanged.
+- 45,338 state events; 27,513 latest candidate/route records.
+- 2,153 latest records in the three default branch groups.
+- 5,065 potential state/MCC overlap records; 826 involve a default branch.
+- 509 exact-roll candidates with dated seat context across multiple states.
+- 118 downloaded PDFs hash-checked; 53 allotment/status identifier audits.
+- 47 merit-source identifier audits, with no conflicting automatic identity links.
 
 **Allotment is not joining.** Overlaps do not establish simultaneous admissions,
 seat blocking, wrongdoing, or future vacancies. Counts describe source records,
@@ -137,7 +138,8 @@ invented. State evidence links to the authority documents and relevant pages.
 
 `docs/data/*.json` uses per-column dictionaries to reduce repeated strings.
 `app.js` expands these into records. Reference sheets load when selected.
-The downloadable Excel file contains public tracker tables plus all nine
+Merit data and reference sheets load only when selected. The downloadable Excel
+file contains the merit history, version summaries, public tracker tables and all nine
 reference sheets, with filters and frozen headers.
 
 ## Run and update
@@ -172,12 +174,22 @@ The raw extraction pipeline and source caches are part of the local research
 workspace, not the published data package. The publication builder requires
 its existing `output/validation.json` to pass, checks public record counts,
 checks for excluded identifiers and verifies the input workbook is unchanged.
+The local refresh runs `scripts/build_merit_registry.py`, `build_tracker.py`,
+`assemble_workbook.py` and `validate_outputs.py` before the public build.
+The registry overlays additive notices, tracks full-list replacement separately,
+quarantines conflicting identifiers and never links names fuzzily. Rounded
+scientific-notation application IDs in some Odisha sections are excluded from
+application linkage; intact NEET rolls remain usable. Category supplements with
+no roll are linked only when their application ID has an unambiguous merit bridge.
 The local HMAC key in `output/.publication-key` should be retained for stable IDs.
 
 Browser tests use headless Microsoft Edge and Node's built-in CDP client. They
 cover default branches, multiselect/typeahead, URL restoration, AIR lookup,
 sorting, pagination, evidence details, all nine reference sheets, aggregate
-handling, CSV downloads, coverage and mobile/keyboard interaction.
+handling, CSV downloads, coverage and mobile/keyboard interaction. The merit
+checks cover branch-preset isolation, suffix ranks, history, source links,
+addendum filtering and CSV export. Local regression checks cover replacement
+lists, correction overlays and conflicting identifiers.
 
 GitHub Pages serves `main:/docs`. After a reviewed commit/push, the existing
 Git Credential Manager login can configure Pages using:
