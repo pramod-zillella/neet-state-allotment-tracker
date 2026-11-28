@@ -13,6 +13,11 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const unpack=p=>p.rows.map(row=>Object.fromEntries(p.columns.map((key,i)=>[key,p.values[i][row[i]]])));
 const data=name=>JSON.parse(fs.readFileSync(path.join(root,'data',name+'.json'),'utf8'));
 const events=unpack(data('events')),matches=unpack(data('matches')),movements=unpack(data('movements')),catalog=data('catalog');
+for(const label of ['MD/MS_ENT','Post_MBBS_DNB_ENT','Post MBBS Diploma (ENT)']) {
+  const rows=events.filter(r=>r.course===label);
+  assert.ok(rows.length>0,`ENT label regression fixture: ${label}`);
+  assert.ok(rows.every(r=>r.specialty==='ENT'),`${label} must be included in ENT filters`);
+}
 const three=['ENT','Radiation Oncology','Radiodiagnosis'];
 const hasBranch=r=>[r.specialty,r.r1_specialty,r.r2_specialty,r.mcc_specialty].some(v=>three.includes(v));
 let browser,socket,server;
@@ -27,9 +32,13 @@ const checks=[];
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   browser=spawn(edge,['--headless=new','--disable-gpu','--window-size=1440,1100','--force-device-scale-factor=1','--no-first-run','--disable-extensions','--disable-background-networking','--remote-debugging-port=0',`--user-data-dir=${profile}`,'about:blank'],{windowsHide:true,stdio:'ignore'});
   const pf=path.join(profile,'DevToolsActivePort');
-  for(let i=0;i<100&&!fs.existsSync(pf);i++)await pause(200);
-  assert.ok(fs.existsSync(pf),'Edge started');
-  const port=fs.readFileSync(pf,'utf8').split('\n')[0];
+  let port='';
+  for(let i=0;i<100;i++) {
+    try {port=fs.readFileSync(pf,'utf8').split('\n')[0].trim();if(/^\d+$/.test(port))break;}
+    catch(e) {if(!['ENOENT','EBUSY','EPERM'].includes(e.code))throw e;}
+    await pause(200);
+  }
+  assert.ok(/^\d+$/.test(port),'Edge published its debugging port');
   const tabs=await(await fetch(`http://127.0.0.1:${port}/json`)).json();
   socket=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);
   await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject;});
@@ -49,7 +58,7 @@ const checks=[];
   await send('Page.navigate',{url});await wait(`document.body.dataset.ready==='true'`);
   await send('Page.bringToFront');await pause(300);
   await check('Default three branches, paginated latest records',async()=>{
-    assert.equal(await count(),1853);assert.equal(await ev(`document.querySelectorAll('#table-body tr').length`),50);
+    assert.equal(await count(),catalog.summary.target_latest_rows);assert.equal(await ev(`document.querySelectorAll('#table-body tr').length`),50);
     assert.equal(await ev(`document.querySelectorAll('.chip[data-clear-key="specialty"]').length`),3);
   });
   await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false}).then(r=>fs.writeFileSync(path.join(artifacts,'desktop.png'),Buffer.from(r.data,'base64')));
@@ -68,7 +77,7 @@ const checks=[];
   });
   await click('#reset');
   await check('All branches and exact AIR search',async()=>{
-    await click('#all-branches');assert.equal(await count(),22151);
+    await click('#all-branches');assert.equal(await count(),catalog.summary.latest_candidate_route_rows);
     await input('#search','61,347');assert.equal(await count(),events.filter(r=>r.latest&&Number(r.air)===61347).length);
     await input('#search','');
   });
@@ -88,11 +97,11 @@ const checks=[];
     await click('#close-detail');
   });
   await check('MCC comparisons include either branch and labelled matching',async()=>{
-    await click('[data-view="matches"]');assert.equal(await count(),536);
-    await click('#all-branches');assert.equal(await count(),3010);
-    await click('[data-sub="all"]');assert.equal(await count(),6762);
+    await click('[data-view="matches"]');assert.equal(await count(),catalog.summary.target_overlap_rows);
+    await click('#all-branches');assert.equal(await count(),catalog.summary.potential_overlap_rows);
+    await click('[data-sub="all"]');assert.equal(await count(),matches.length);
     await click('[data-sub="across"]');
-    assert.ok((await ev(`document.getElementById('result-count').textContent`)).includes('99 candidates'));
+    assert.ok((await ev(`document.getElementById('result-count').textContent`)).includes(`${catalog.summary.candidates_with_evidence_in_multiple_states} candidates`));
   });
   await click('#my-branches');
   await check('Round comparison branch filter includes either round',async()=>{
@@ -118,12 +127,17 @@ const checks=[];
   await check('Filtered CSV export downloads readable data',async()=>{
     await change('#workbook-sheet','6');await wait(`document.getElementById('result-title').textContent==='MCC DNB Seats' && !document.getElementById('export').disabled`);
     await click('#my-branches');const n=await count();await click('#export');
-    const file=path.join(artifacts,'MCC-DNB-Seats-2026-11-26.csv');
+    const file=path.join(artifacts,`MCC-DNB-Seats-${catalog.summary.as_of}.csv`);
     for(let i=0;i<100&&!fs.existsSync(file);i++)await pause(100);
     assert.ok(fs.existsSync(file));const csv=fs.readFileSync(file,'utf8');assert.ok(csv.includes('Open PwD'));assert.equal(csv.split('\r\n').length,n+1);
   });
   await check('Coverage and source views ignore branch filters',async()=>{
     await click('[data-view="coverage"]');assert.equal(await count(),36);
+    assert.ok((await ev(`document.getElementById('snapshot-scope').textContent`)).includes(`${catalog.summary.states_with_round2_allotments} states`));
+    await ev(`document.querySelector('.picker[data-key="round2"]').open=true`);await pause(80);
+    await click('.picker[data-key="round2"] input[value="Parsed"]');
+    assert.equal(await count(),catalog.coverage.filter(r=>r.round2==='Parsed').length);
+    await click('.picker[data-key="round2"] .clear-picker');
     await click('[data-sub="sources"]');assert.equal(await count(),catalog.sources.length);
     await click('#table-body [data-detail]');assert.ok((await ev(`document.getElementById('detail-content').textContent`)).includes('Sha256'));await click('#close-detail');
   });

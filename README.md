@@ -1,7 +1,7 @@
 # NEET-PG Counselling Explorer
 
 A filterable static dashboard for state and MCC allotments, round changes,
-joining evidence and seat matrices. Research snapshot: **26 November 2026**,
+joining evidence and seat matrices. Research snapshot: **27 November 2026**,
 2026–27 counselling cycle.
 
 **[Open the dashboard](https://pramod-zillella.github.io/neet-state-allotment-tracker/)**
@@ -11,6 +11,28 @@ All branches are included. ENT, Radiation Oncology and Radiodiagnosis are select
 by default; use **All branches** to remove that preset. Original MD/MS, DNB and
 diploma course labels remain available in the course filters.
 
+The 27 November refresh expands Round 2 allotment coverage from **8 to 13 states**.
+It adds Odisha, Punjab, West Bengal, Jharkhand and Uttarakhand Round 2 results,
+Andhra Pradesh MQ Round 2, and final AP CQ Round 2 versions. It also adds Odisha's
+209 finally-admitted R1 candidates, Jharkhand state-quota R1 for comparison, and
+integrates Telangana's 88 MQ1 non-reporters into the main comparison views.
+
+| Newly imported result | Records and scope |
+| --- | --- |
+| Andhra Pradesh MQ R2 | 572 records, including carried-forward Phase 1 seats |
+| Andhra Pradesh final CQ R2 | 1,620 non-service and 237 in-service records; provisional versions excluded |
+| Odisha R2 | 361 allotments; 97 historical R1 admission records kept separately |
+| Punjab revised R2 | 350 allotments; original R2 version archived and excluded |
+| West Bengal R2 | 982 fresh/upgraded/retained records; AIR-only MCC matching remains labelled |
+| Jharkhand state-quota R2 | 57 allotments, with official merit-list AIR; separate from private AI counselling |
+| Uttarakhand provisional R2 | 956 regular and 10 NRI candidates; 276 regular and 4 NRI actual allotment fields populated |
+
+Round 2 lists are available for AP, Chhattisgarh, Haryana, Jharkhand, Kerala,
+Maharashtra, Odisha, Punjab, Rajasthan, Tamil Nadu, Telangana CQ, Uttarakhand and
+West Bengal. **This does not mean reporting is complete.** Telangana MQ2 is not
+yet in the allotment collection. Gujarat's official PDF host remains inaccessible;
+other missing results and portal access limits are shown in Coverage & sources.
+
 ## Views
 
 **[Telangana MQ update — documents dated 27 November 2026](https://pramod-zillella.github.io/neet-state-allotment-tracker/#v=telangana)**
@@ -19,7 +41,8 @@ vacancies (MQ1 224, MQ2 277, MQ3 242) across 24 colleges. The original 2,755 cel
 preserve blank versus zero; VRKW's absent MQ2 column is not invented. The new tab
 also includes the third official web-options notice, conversion/eligibility rules,
 MCC/state data-sharing dates and a dedicated Excel download. This later update
-is separate from the original 26-November cross-state comparison snapshot.
+keeps its dedicated vacancy and rules view; the non-reporters also update the
+main 27-November cross-state comparison snapshot.
 
 The notice closes MQ Phase 2 web options at **11:00 AM IST on 28 November 2026**
 (9:30 PM Pacific on 27 November). No automatic MQ2/MQ3-to-MQ1 conversion is
@@ -64,12 +87,13 @@ the “MCC AIQ Seats” sheet also includes other quota labels.
 
 ## Coverage and interpretation
 
-- 36,836 state events across 16 states/UTs; 22,151 latest candidate/route records.
-- 1,853 latest records in the three default branch groups.
-- 3,010 potential state–MCC overlap records, including 536 where either course
+- 40,628 state events across 16 states/UTs; 23,242 latest candidate/route records.
+- 1,989 latest records in the three default branch groups.
+- 3,250 potential state–MCC overlap records, including 570 where either course
   belongs to the three default branch groups.
-- 99 exact-roll candidates with seat context across multiple states.
-- 67 downloaded PDFs hash-checked; 39 candidate-list identifier audits passed.
+- 100 exact-roll candidates with seat context across multiple states.
+- 82 downloaded PDFs hash-checked; 49 candidate-list identifier audits passed.
+- Previously used R2 PDF URLs were re-fetched and their hashes were unchanged.
 
 **Allotment is not joining.** Overlaps do not establish simultaneous admissions,
 seat blocking, wrongdoing, or future vacancies. Counts describe source records,
@@ -85,9 +109,15 @@ No names-only or fuzzy matching is used.
 Tamil Nadu GRANK is a state-list rank, **not NEET AIR**; unmapped AIR stays blank.
 Candidate category, allotted seat category and PwBD remain separate. Telangana
 source phase and allotment phase are different: carried-forward seats are not
-new allotments. Odisha coverage includes R1 and R1-upgrade lists, not an R2 result.
+new allotments. Odisha R2 includes historical R1 admission columns, kept separate
+from its 361 new allotment records. Uttarakhand preference rows are not allotments.
 Haryana R2 contains fresh/upgraded records, not a complete retained-seat inventory.
-Jharkhand coverage is only four private All India R1 allotments.
+Jharkhand's 110 state-quota R1 and 57 state-quota R2 records are separate from
+its four private All India R1 allotments. Punjab's Allotted College/Branch columns
+give the new result; Shifted columns describe earlier-seat context. Wrapped course
+words are normalized for consistent branch filters and round comparisons.
+Abbreviated ENT labels, including `MD/MS_ENT`, `Post_MBBS_DNB_ENT` and
+`Post MBBS Diploma (ENT)`, are included in the ENT branch group.
 
 Coverage gaps and exact source scope are visible per jurisdiction. “Not located”
 does not assert that there are no seats or no counselling in that jurisdiction.

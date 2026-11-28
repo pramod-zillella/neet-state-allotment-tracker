@@ -48,7 +48,7 @@ def specialty(v):
     t = re.sub('[^A-Z0-9]', '', str(v).upper())
     if any(x in t for x in ['RADIOTHERAPY','RADIATIONONCO','RADIOTHER']) or t == 'RT': return 'Radiation Oncology'
     if any(x in t for x in ['RADIODIAG','RADIOLOGY']) or t == 'RD': return 'Radiodiagnosis'
-    if any(x in t for x in ['OTORHINO','OTOLARYNG','EARNOS']) or t in ['ENT','MSENT','MDENT','DLO','MSENTOTO']: return 'ENT'
+    if any(x in t for x in ['OTORHINO','OTOLARYNG','EARNOS']) or t in ['ENT','MSENT','MDENT','DLO','MSENTOTO','MDMSENT','DNBENT','NBEMSENT','POSTMBBSDNBENT','POSTMBBSDIPLOMAENT','DIPLOMAENT']: return 'ENT'
     return 'Other'
 
 def write_json(name, value):
@@ -137,7 +137,7 @@ def main():
     public_wb = openpyxl.Workbook(write_only=True)
     info = public_wb.create_sheet('Read me')
     for row in [
-        ['NEET-PG counselling evidence explorer', 'Snapshot: 26 November 2026'],
+        ['NEET-PG counselling evidence explorer', 'Snapshot: ' + summary['as_of']],
         ['Allotment is not joining', 'Overlaps do not establish current simultaneous admissions or future vacancies.'],
         ['Latest means latest located', 'Missing later records do not imply exit. Historical joining remains historical.'],
         ['Identity', 'Names, rolls and application IDs omitted. Pseudonymous keys link exact-identifier state records. AIR-only links are labelled.'],
